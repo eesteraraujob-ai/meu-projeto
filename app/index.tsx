@@ -45,9 +45,14 @@ export default function HomeScreen() {
   const [form, setForm] = useState<TaskFormValue>(defaultForm);
   const [filter, setFilter] = useState<TaskFilterValue>(defaultFilter);
 
-  const loadTasks = useCallback(() => {
-    setTasks(getAllTasks());
-  }, []);
+  const loadTasks = useCallback(async () => {
+    try {
+      const nextTasks = await getAllTasks();
+      setTasks(nextTasks);
+    } catch (error) {
+      Alert.alert(t('alert.loadErrorTitle'), t('alert.loadErrorMessage'));
+    }
+  }, [t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -74,7 +79,7 @@ export default function HomeScreen() {
     );
   }, [tasks]);
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     if (!form.title.trim()) {
       Alert.alert(t('alert.requiredTitleTitle'), t('alert.requiredTitleMessageCreate'));
       return;
@@ -98,28 +103,40 @@ export default function HomeScreen() {
       return;
     }
 
-    createTask({
-      title: form.title.trim(),
-      description: form.description.trim(),
-      startDate,
-      startTime,
-      dueDate,
-      priority: form.priority,
-      status: form.status,
-    });
+    try {
+      await createTask({
+        title: form.title.trim(),
+        description: form.description.trim(),
+        startDate,
+        startTime,
+        dueDate,
+        priority: form.priority,
+        status: form.status,
+      });
 
-    setForm(defaultForm);
-    loadTasks();
+      setForm(defaultForm);
+      await loadTasks();
+    } catch (error) {
+      Alert.alert(t('alert.saveErrorTitle'), t('alert.saveErrorMessage'));
+    }
   };
 
-  const handleDelete = (id: string) => {
-    deleteTask(id);
-    loadTasks();
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteTask(id);
+      await loadTasks();
+    } catch (error) {
+      Alert.alert(t('alert.deleteErrorTitle'), t('alert.deleteErrorMessage'));
+    }
   };
 
-  const handleStatusChange = (id: string, nextStatus: TaskStatus) => {
-    updateTask(id, { status: nextStatus });
-    loadTasks();
+  const handleStatusChange = async (id: string, nextStatus: TaskStatus) => {
+    try {
+      await updateTask(id, { status: nextStatus });
+      await loadTasks();
+    } catch (error) {
+      Alert.alert(t('alert.saveErrorTitle'), t('alert.saveErrorMessage'));
+    }
   };
 
   const handleEdit = (id: string) => {

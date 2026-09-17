@@ -21,7 +21,15 @@ export default function ProfileScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      setTasks(getAllTasks());
+      let cancelled = false;
+      getAllTasks()
+        .then((nextTasks) => {
+          if (!cancelled) setTasks(nextTasks);
+        })
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
     }, [])
   );
 

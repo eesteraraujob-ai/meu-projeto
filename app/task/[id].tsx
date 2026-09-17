@@ -31,20 +31,33 @@ export default function TaskDetailScreen() {
 
   useEffect(() => {
     if (!id) return;
-    const task = getTaskById(id);
-    if (!task) return;
-    setForm({
-      title: task.title,
-      description: task.description ?? '',
-      startDate: task.startDate ?? '',
-      startTime: task.startTime ?? '',
-      dueDate: task.dueDate ?? '',
-      priority: task.priority,
-      status: task.status,
-    });
-  }, [id]);
+    let cancelled = false;
 
-  const handleSave = () => {
+    getTaskById(id)
+      .then((task) => {
+        if (!task || cancelled) return;
+        setForm({
+          title: task.title,
+          description: task.description ?? '',
+          startDate: task.startDate ?? '',
+          startTime: task.startTime ?? '',
+          dueDate: task.dueDate ?? '',
+          priority: task.priority,
+          status: task.status,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          Alert.alert(t('alert.loadErrorTitle'), t('alert.loadErrorMessage'));
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, t]);
+
+  const handleSave = async () => {
     if (!id || !form.title.trim()) {
       Alert.alert(t('alert.requiredTitleTitle'), t('alert.requiredTitleMessageEdit'));
       return;
@@ -68,17 +81,21 @@ export default function TaskDetailScreen() {
       return;
     }
 
-    updateTask(id, {
-      title: form.title.trim(),
-      description: form.description.trim(),
-      startDate,
-      startTime,
-      dueDate,
-      priority: form.priority,
-      status: form.status,
-    });
+    try {
+      await updateTask(id, {
+        title: form.title.trim(),
+        description: form.description.trim(),
+        startDate,
+        startTime,
+        dueDate,
+        priority: form.priority,
+        status: form.status,
+      });
 
-    router.back();
+      router.back();
+    } catch (error) {
+      Alert.alert(t('alert.saveErrorTitle'), t('alert.saveErrorMessage'));
+    }
   };
 
   return (

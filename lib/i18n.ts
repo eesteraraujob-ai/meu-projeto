@@ -72,6 +72,12 @@ const pt = {
   'alert.invalidDueDateMessage': 'Informe a data de conclusão no formato DD/MM/AAAA ou AAAA-MM-DD.',
   'alert.invalidTimeTitle': 'Hora inválida',
   'alert.invalidTimeMessage': 'Informe a hora de início no formato HH:MM.',
+  'alert.loadErrorTitle': 'Erro ao carregar',
+  'alert.loadErrorMessage': 'Não foi possível carregar as tarefas. Verifique sua conexão e tente novamente.',
+  'alert.saveErrorTitle': 'Erro ao salvar',
+  'alert.saveErrorMessage': 'Não foi possível salvar a tarefa. Verifique sua conexão e tente novamente.',
+  'alert.deleteErrorTitle': 'Erro ao excluir',
+  'alert.deleteErrorMessage': 'Não foi possível excluir a tarefa. Verifique sua conexão e tente novamente.',
 
   'profile.total': 'Total',
   'profile.completed': 'Concluídas',
@@ -84,7 +90,7 @@ const pt = {
   'profile.english': 'English',
   'profile.aboutSection': 'Sobre o app',
   'profile.aboutDescription':
-    'Gerenciador de tarefas pessoal e local-first: os dados ficam só no seu dispositivo, sem servidor e sem conta.',
+    'Gerenciador de tarefas pessoal: os dados ficam salvos na nuvem (Firebase), sem cadastro e sem conta.',
   'profile.version': 'Versão',
 };
 
@@ -162,6 +168,12 @@ const en: Translations = {
   'alert.invalidDueDateMessage': 'Enter the due date as DD/MM/YYYY or YYYY-MM-DD.',
   'alert.invalidTimeTitle': 'Invalid time',
   'alert.invalidTimeMessage': 'Enter the start time as HH:MM.',
+  'alert.loadErrorTitle': 'Failed to load',
+  'alert.loadErrorMessage': 'Could not load your tasks. Check your connection and try again.',
+  'alert.saveErrorTitle': 'Failed to save',
+  'alert.saveErrorMessage': 'Could not save the task. Check your connection and try again.',
+  'alert.deleteErrorTitle': 'Failed to delete',
+  'alert.deleteErrorMessage': 'Could not delete the task. Check your connection and try again.',
 
   'profile.total': 'Total',
   'profile.completed': 'Completed',
@@ -174,7 +186,7 @@ const en: Translations = {
   'profile.english': 'English',
   'profile.aboutSection': 'About the app',
   'profile.aboutDescription':
-    'A personal, local-first task manager: your data stays on your device, with no server and no account.',
+    'A personal task manager: your data is saved in the cloud (Firebase), with no sign-up and no account.',
   'profile.version': 'Version',
 };
 
