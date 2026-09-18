@@ -8,9 +8,10 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { firestore } from '../lib/firebase';
-import { Task, TaskInput, TaskPriority, TaskStatus } from '../types/task';
+import { DeletedTask, Task, TaskInput, TaskPriority, TaskStatus } from '../types/task';
 
 const tasksCollection = collection(firestore, 'tasks');
+const deletedTasksCollection = collection(firestore, 'deletedTasks');
 
 const STATUS_ORDER: Record<TaskStatus, number> = {
   pending: 0,
@@ -98,5 +99,28 @@ export async function updateTask(
 }
 
 export async function deleteTask(id: string): Promise<void> {
+  const task = await getTaskById(id);
+  if (task) {
+    const { id: _id, ...data } = task;
+    await setDoc(doc(deletedTasksCollection, id), { ...data, deletedAt: new Date().toISOString() });
+  }
   await deleteDoc(doc(tasksCollection, id));
+}
+
+export async function getDeletedTasks(): Promise<DeletedTask[]> {
+  const snapshot = await getDocs(deletedTasksCollection);
+  const tasks = snapshot.docs.map((docSnap) => {
+    const data = docSnap.data();
+    return { ...mapDoc(docSnap.id, data), deletedAt: data.deletedAt } as DeletedTask;
+  });
+  return tasks.sort((a, b) => (a.deletedAt < b.deletedAt ? 1 : -1));
+}
+
+export async function restoreTask(id: string): Promise<void> {
+  const snapshot = await getDoc(doc(deletedTasksCollection, id));
+  if (!snapshot.exists()) return;
+
+  const { deletedAt, ...data } = snapshot.data();
+  await setDoc(doc(tasksCollection, id), data);
+  await deleteDoc(doc(deletedTasksCollection, id));
 }

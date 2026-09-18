@@ -14,6 +14,10 @@ export interface Task {
   updatedAt: string;
 }
 
+export interface DeletedTask extends Task {
+  deletedAt: string;
+}
+
 export interface TaskInput {
   title: string;
   description?: string;

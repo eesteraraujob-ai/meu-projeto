@@ -1,15 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import Constants from 'expo-constants';
+import TaskList from '../components/TaskList';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { getAllTasks } from '../db/tasks';
+import { deleteTask, getAllTasks, updateTask } from '../db/tasks';
 import { Language } from '../lib/i18n';
 import { ThemeColors, ThemeName } from '../lib/theme';
-import { Task } from '../types/task';
+import { Task, TaskStatus } from '../types/task';
+
+type ProfileStatFilter = 'total' | 'completed' | 'pending';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -18,19 +21,21 @@ export default function ProfileScreen() {
   const { language, t, setLanguage } = useLanguage();
   const styles = createStyles(colors);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [activeFilter, setActiveFilter] = useState<ProfileStatFilter | null>(null);
+
+  const loadTasks = useCallback(async () => {
+    try {
+      const nextTasks = await getAllTasks();
+      setTasks(nextTasks);
+    } catch (error) {
+      Alert.alert(t('alert.loadErrorTitle'), t('alert.loadErrorMessage'));
+    }
+  }, [t]);
 
   useFocusEffect(
     useCallback(() => {
-      let cancelled = false;
-      getAllTasks()
-        .then((nextTasks) => {
-          if (!cancelled) setTasks(nextTasks);
-        })
-        .catch(() => {});
-      return () => {
-        cancelled = true;
-      };
-    }, [])
+      loadTasks();
+    }, [loadTasks])
   );
 
   const counts = useMemo(() => {
@@ -39,6 +44,38 @@ export default function ProfileScreen() {
     const pending = total - completed;
     return { total, completed, pending };
   }, [tasks]);
+
+  const filteredTasks = useMemo(() => {
+    if (activeFilter === 'completed') return tasks.filter((task) => task.status === 'completed');
+    if (activeFilter === 'pending') return tasks.filter((task) => task.status !== 'completed');
+    return tasks;
+  }, [tasks, activeFilter]);
+
+  const toggleFilter = (filter: ProfileStatFilter) => {
+    setActiveFilter((current) => (current === filter ? null : filter));
+  };
+
+  const handleEdit = (id: string) => {
+    router.push({ pathname: '/task/[id]', params: { id } });
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteTask(id);
+      await loadTasks();
+    } catch (error) {
+      Alert.alert(t('alert.deleteErrorTitle'), t('alert.deleteErrorMessage'));
+    }
+  };
+
+  const handleStatusChange = async (id: string, nextStatus: TaskStatus) => {
+    try {
+      await updateTask(id, { status: nextStatus });
+      await loadTasks();
+    } catch (error) {
+      Alert.alert(t('alert.saveErrorTitle'), t('alert.saveErrorMessage'));
+    }
+  };
 
   return (
     <ScrollView style={[styles.container, { paddingTop: insets.top + 44 }]}>
@@ -53,83 +90,141 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.statsRow}>
-        <StatCard label={t('profile.total')} value={counts.total} colors={colors} />
-        <StatCard label={t('profile.completed')} value={counts.completed} colors={colors} />
-        <StatCard label={t('profile.pending')} value={counts.pending} colors={colors} />
+        <StatCard
+          label={t('profile.total')}
+          value={counts.total}
+          colors={colors}
+          active={activeFilter === 'total'}
+          onPress={() => toggleFilter('total')}
+        />
+        <StatCard
+          label={t('profile.completed')}
+          value={counts.completed}
+          colors={colors}
+          active={activeFilter === 'completed'}
+          onPress={() => toggleFilter('completed')}
+        />
+        <StatCard
+          label={t('profile.pending')}
+          value={counts.pending}
+          colors={colors}
+          active={activeFilter === 'pending'}
+          onPress={() => toggleFilter('pending')}
+        />
       </View>
+
+      {activeFilter && (
+        <View style={styles.filteredTasksSection}>
+          <Text style={styles.listHeading}>
+            {t('home.filteredTasks').toUpperCase()} ({filteredTasks.length})
+          </Text>
+          <TaskList
+            tasks={filteredTasks}
+            onStatusChange={handleStatusChange}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+          />
+        </View>
+      )}
 
       <View style={styles.listCard}>
         <View style={styles.listRow}>
-          <View style={styles.listRowHeader}>
-            <Ionicons name="color-palette-outline" size={18} color={colors.text} />
-            <Text style={styles.listRowLabel}>{t('profile.themeSection')}</Text>
-          </View>
-          <View style={styles.chipRow}>
-            <ChoiceChip
-              label={t('profile.light')}
-              active={theme === 'light'}
-              onPress={() => setTheme('light' as ThemeName)}
-              colors={colors}
-            />
-            <ChoiceChip
-              label={t('profile.dark')}
-              active={theme === 'dark'}
-              onPress={() => setTheme('dark' as ThemeName)}
-              colors={colors}
-            />
-          </View>
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.listRow}>
-          <View style={styles.listRowHeader}>
-            <Ionicons name="globe-outline" size={18} color={colors.text} />
-            <Text style={styles.listRowLabel}>{t('profile.languageSection')}</Text>
-          </View>
-          <View style={styles.chipRow}>
-            <ChoiceChip
-              label={t('profile.portuguese')}
-              active={language === 'pt'}
-              onPress={() => setLanguage('pt' as Language)}
-              colors={colors}
-            />
-            <ChoiceChip
-              label={t('profile.english')}
-              active={language === 'en'}
-              onPress={() => setLanguage('en' as Language)}
-              colors={colors}
-            />
-          </View>
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.listRow}>
-          <View style={styles.listRowHeader}>
-            <Ionicons name="information-circle-outline" size={18} color={colors.text} />
-            <Text style={styles.listRowLabel}>{t('profile.aboutSection')}</Text>
-          </View>
-          <Text style={styles.aboutName}>{Constants.expoConfig?.name ?? 'Task Manager'}</Text>
-          <Text style={styles.aboutVersion}>
-            {t('profile.version')} {Constants.expoConfig?.version ?? '1.0.0'}
-          </Text>
-          <Text style={styles.aboutDescription}>{t('profile.aboutDescription')}</Text>
+          <Pressable style={styles.deletedTasksButton} onPress={() => router.push('/deleted-tasks')}>
+            <View style={styles.listRowHeader}>
+              <Ionicons name="trash-outline" size={18} color={colors.text} />
+              <Text style={styles.listRowLabel}>{t('profile.deletedTasks')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.mutedText} />
+          </Pressable>
         </View>
       </View>
+
+      {!activeFilter && (
+        <View style={[styles.listCard, styles.settingsCard]}>
+          <View style={styles.listRow}>
+            <View style={styles.listRowHeader}>
+              <Ionicons name="color-palette-outline" size={18} color={colors.text} />
+              <Text style={styles.listRowLabel}>{t('profile.themeSection')}</Text>
+            </View>
+            <View style={styles.chipRow}>
+              <ChoiceChip
+                label={t('profile.light')}
+                active={theme === 'light'}
+                onPress={() => setTheme('light' as ThemeName)}
+                colors={colors}
+              />
+              <ChoiceChip
+                label={t('profile.dark')}
+                active={theme === 'dark'}
+                onPress={() => setTheme('dark' as ThemeName)}
+                colors={colors}
+              />
+            </View>
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.listRow}>
+            <View style={styles.listRowHeader}>
+              <Ionicons name="globe-outline" size={18} color={colors.text} />
+              <Text style={styles.listRowLabel}>{t('profile.languageSection')}</Text>
+            </View>
+            <View style={styles.chipRow}>
+              <ChoiceChip
+                label={t('profile.portuguese')}
+                active={language === 'pt'}
+                onPress={() => setLanguage('pt' as Language)}
+                colors={colors}
+              />
+              <ChoiceChip
+                label={t('profile.english')}
+                active={language === 'en'}
+                onPress={() => setLanguage('en' as Language)}
+                colors={colors}
+              />
+            </View>
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.listRow}>
+            <View style={styles.listRowHeader}>
+              <Ionicons name="information-circle-outline" size={18} color={colors.text} />
+              <Text style={styles.listRowLabel}>{t('profile.aboutSection')}</Text>
+            </View>
+            <Text style={styles.aboutName}>{Constants.expoConfig?.name ?? 'Task Manager'}</Text>
+            <Text style={styles.aboutVersion}>
+              {t('profile.version')} {Constants.expoConfig?.version ?? '1.0.0'}
+            </Text>
+            <Text style={styles.aboutDescription}>{t('profile.aboutDescription')}</Text>
+          </View>
+        </View>
+      )}
     </ScrollView>
   );
 }
 
-function StatCard({ label, value, colors }: { label: string; value: number; colors: ThemeColors }) {
+function StatCard({
+  label,
+  value,
+  colors,
+  active,
+  onPress,
+}: {
+  label: string;
+  value: number;
+  colors: ThemeColors;
+  active: boolean;
+  onPress: () => void;
+}) {
   const styles = createStyles(colors);
   return (
-    <View style={styles.statCard}>
+    <Pressable style={[styles.statCard, active && styles.statCardActive]} onPress={onPress}>
       <Text style={styles.statLabel}>{label}</Text>
       <View style={styles.statValueBox}>
         <Text style={styles.statValue}>{value}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -197,14 +292,27 @@ function createStyles(colors: ThemeColors) {
       alignItems: 'center',
     },
     statValue: { fontSize: 18, fontWeight: '700', color: colors.text },
+    statCardActive: { borderColor: colors.text, borderWidth: 2 },
+    filteredTasksSection: { marginBottom: 20 },
+    listHeading: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.mutedText,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+      marginBottom: 10,
+    },
     listCard: {
       backgroundColor: colors.card,
       borderRadius: 20,
       borderWidth: 1,
       borderColor: colors.cardBorder,
       padding: 16,
+      marginBottom: 20,
     },
+    settingsCard: { marginBottom: 0 },
     listRow: { paddingVertical: 12, gap: 10 },
+    deletedTasksButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     listRowHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     listRowLabel: { fontSize: 15, fontWeight: '700', color: colors.text },
     divider: { height: 1, backgroundColor: colors.divider },

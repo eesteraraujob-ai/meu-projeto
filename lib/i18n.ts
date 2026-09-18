@@ -20,6 +20,7 @@ const pt = {
   'form.startTimePlaceholder': 'HH:MM',
   'form.dueDateLabel': 'Data de conclusão',
   'form.dueDatePlaceholder': 'DD/MM/AAAA',
+  'form.pickerDone': 'Concluído',
   'form.priority': 'Prioridade',
   'form.status': 'Status',
 
@@ -78,6 +79,8 @@ const pt = {
   'alert.saveErrorMessage': 'Não foi possível salvar a tarefa. Verifique sua conexão e tente novamente.',
   'alert.deleteErrorTitle': 'Erro ao excluir',
   'alert.deleteErrorMessage': 'Não foi possível excluir a tarefa. Verifique sua conexão e tente novamente.',
+  'alert.restoreErrorTitle': 'Erro ao recuperar',
+  'alert.restoreErrorMessage': 'Não foi possível recuperar a tarefa. Verifique sua conexão e tente novamente.',
 
   'profile.total': 'Total',
   'profile.completed': 'Concluídas',
@@ -88,10 +91,16 @@ const pt = {
   'profile.languageSection': 'Idioma',
   'profile.portuguese': 'Português',
   'profile.english': 'English',
+  'profile.deletedTasks': 'Tarefas Excluídas',
   'profile.aboutSection': 'Sobre o app',
   'profile.aboutDescription':
     'Gerenciador de tarefas pessoal: os dados ficam salvos na nuvem (Firebase), sem cadastro e sem conta.',
   'profile.version': 'Versão',
+
+  'deletedTasks.title': 'Tarefas excluídas',
+  'deletedTasks.empty': 'Nenhuma tarefa excluída.',
+  'deletedTasks.deletedAt': 'Excluída em',
+  'deletedTasks.restore': 'Recuperar Tarefa Excluída',
 };
 
 type Translations = typeof pt;
@@ -116,6 +125,7 @@ const en: Translations = {
   'form.startTimePlaceholder': 'HH:MM',
   'form.dueDateLabel': 'Due date',
   'form.dueDatePlaceholder': 'DD/MM/YYYY',
+  'form.pickerDone': 'Done',
   'form.priority': 'Priority',
   'form.status': 'Status',
 
@@ -174,6 +184,8 @@ const en: Translations = {
   'alert.saveErrorMessage': 'Could not save the task. Check your connection and try again.',
   'alert.deleteErrorTitle': 'Failed to delete',
   'alert.deleteErrorMessage': 'Could not delete the task. Check your connection and try again.',
+  'alert.restoreErrorTitle': 'Failed to restore',
+  'alert.restoreErrorMessage': 'Could not restore the task. Check your connection and try again.',
 
   'profile.total': 'Total',
   'profile.completed': 'Completed',
@@ -184,10 +196,16 @@ const en: Translations = {
   'profile.languageSection': 'Language',
   'profile.portuguese': 'Português',
   'profile.english': 'English',
+  'profile.deletedTasks': 'Deleted tasks',
   'profile.aboutSection': 'About the app',
   'profile.aboutDescription':
     'A personal task manager: your data is saved in the cloud (Firebase), with no sign-up and no account.',
   'profile.version': 'Version',
+
+  'deletedTasks.title': 'Deleted tasks',
+  'deletedTasks.empty': 'No deleted tasks.',
+  'deletedTasks.deletedAt': 'Deleted on',
+  'deletedTasks.restore': 'Restore Deleted Task',
 };
 
 export const translations: Record<Language, Translations> = { pt, en };
