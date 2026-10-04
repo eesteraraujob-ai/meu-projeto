@@ -32,12 +32,12 @@ Active filters combine with AND: a task must match every non-`all` filter to app
 | theme | string | Required, one of: `light`, `dark` | Applied across the whole app; defaults to `light` |
 | language | string | Required, one of: `pt`, `en` | Applied across the whole app; defaults to `pt` |
 
-Stored as free-form key/value pairs (see [contracts/task-db.md](contracts/task-db.md#table-app_settings)), not a fixed-column table, since this is a small, open-ended preferences set.
+Stored as free-form key/value pairs in the local SQLite `app_settings` table (see [contracts/task-db.md](contracts/task-db.md#local-app_settings-table)), not a fixed-column table, since this is a small, open-ended preferences set.
 
 ## Relationships
 
-- A user manages many tasks.
-- Each task belongs to a single user context in the local app state.
+- A user manages many tasks in the Firestore `tasks` collection.
+- Each task is identified by its Firestore document ID.
 - A task can move through the statuses pending, in progress, and completed.
 
 ## Validation Rules
@@ -59,6 +59,8 @@ Stored as free-form key/value pairs (see [contracts/task-db.md](contracts/task-d
 - in_progress -> pending
 - completed -> pending or in_progress if the user reopens the task
 
-## Local Storage Model
+## Persistence Model
 
-The SQLite table should store the fields above in a single tasks table, with simpler structure and direct SQL access for read and write operations.
+- Task fields are stored in documents in the Firestore `tasks` collection.
+- Deleted tasks are moved to the Firestore `deletedTasks` collection and may be restored.
+- Theme and language preferences are stored locally in SQLite; task data is not stored in SQLite.

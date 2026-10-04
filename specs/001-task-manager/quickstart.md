@@ -2,15 +2,19 @@
 
 ## Prerequisites
 
-- Node.js installed
+- Node.js LTS installed (npm is included)
+- A Firebase project with Cloud Firestore enabled
 - Expo Go installed on a mobile device or emulator
-- A local development environment capable of running Expo projects
+- Xcode installed on macOS to run the iOS simulator (optional when using a physical iPhone)
+- PowerShell 7 (`pwsh`) installed on macOS only when using the Spec Kit helper workflows
 
 ## Setup
 
-1. Install project dependencies with the package manager of your choice.
-2. Start the Expo development server.
-3. Launch the app using Expo Go or a simulator.
+1. Install the locked project dependencies with `npm ci`.
+2. Copy `.env.example` to `.env` and fill in the `EXPO_PUBLIC_FIREBASE_*` values from the Firebase Web app configuration.
+3. Enable Cloud Firestore and configure its security rules for the intended access.
+4. Start the Expo development server with `npm start`.
+5. Launch the app using Expo Go, or run `npm run ios` to open the iOS simulator on macOS.
 
 ## Validation scenarios
 
@@ -24,7 +28,8 @@
 
 ## Expected outcomes
 
-- Tasks are stored locally and remain available after reopening the app.
+- Tasks are stored in Firebase Cloud Firestore and remain available after reopening the app when the device can reach Firebase.
+- Theme and language preferences are stored locally in SQLite.
 - The task list is easy to read and supports quick daily tracking.
 - Filters improve visibility without introducing complexity.
 - Manual verification confirms the feature works end-to-end without automated tests.

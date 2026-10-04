@@ -2,31 +2,36 @@
 
 ## Scope
 
-This contract defines the local SQLite structure used by the task manager for personal daily task tracking.
+This contract defines task persistence in Firebase Cloud Firestore and local preference persistence in SQLite.
 
-## Table: tasks
+## Collection: `tasks`
 
-| Column | Type | Required | Description |
+Each task is a document whose Firestore document ID is the task `id`.
+
+| Field | Type | Required | Description |
 |--------|------|----------|-------------|
-| id | TEXT | Yes | Unique task identifier |
-| title | TEXT | Yes | Task title |
-| description | TEXT | No | Optional description |
-| start_date | TEXT | No | Start date in ISO format |
-| start_time | TEXT | No | Start time (`HH:MM`, 24h) |
-| due_date | TEXT | No | Target completion date in ISO format |
-| priority | TEXT | Yes | low, medium, or high |
-| status | TEXT | Yes | pending, in_progress, or completed |
-| created_at | TEXT | Yes | Creation timestamp |
-| updated_at | TEXT | Yes | Last change timestamp |
+| title | string | Yes | Non-empty task title |
+| description | string | No | Optional task details; defaults to empty string |
+| startDate | string or null | No | Start date in ISO format (`YYYY-MM-DD`) |
+| startTime | string or null | No | Start time (`HH:MM`, 24h) |
+| dueDate | string or null | No | Target completion date in ISO format (`YYYY-MM-DD`) |
+| priority | string | Yes | `low`, `medium`, or `high` |
+| status | string | Yes | `pending`, `in_progress`, or `completed` |
+| createdAt | string | Yes | Creation timestamp in ISO format |
+| updatedAt | string | Yes | Last change timestamp in ISO format |
 
-## Table: app_settings
+## Collection: `deletedTasks`
+
+Deleted tasks are copied here with the same task fields and a `deletedAt` ISO timestamp so they can be restored to `tasks`.
+
+## Local `app_settings` table
 
 | Column | Type | Required | Description |
 |--------|------|----------|-------------|
 | key | TEXT | Yes | Setting name, e.g. `theme`, `language` (primary key) |
 | value | TEXT | Yes | Setting value, e.g. `light`/`dark`, `pt`/`en` |
 
-A generic key/value store rather than fixed columns, since the set of app preferences is small and may grow without warranting a schema change each time. Reads default to the app's built-in default (`light` theme, `pt` language) when a key is absent; writes upsert (`INSERT ... ON CONFLICT DO UPDATE`).
+A local SQLite generic key/value store for preferences rather than fixed columns. Reads default to the app's built-in default (`light` theme, `pt` language) when a key is absent; writes upsert (`INSERT ... ON CONFLICT DO UPDATE`).
 
 ## Data behaviors
 
@@ -34,12 +39,12 @@ A generic key/value store rather than fixed columns, since the set of app prefer
 - The priority field MUST use a supported enum value.
 - The status field MUST use a supported enum value.
 - The start date and due date, when present, MUST each be stored in ISO form for stable sorting.
-- `start_date` and `start_time` were added to an already-shipped table; `initializeDb()` MUST migrate existing installs by adding any missing column (`CREATE TABLE IF NOT EXISTS` alone does not alter an existing table).
-- The app MUST read and write through simple local database operations without external services.
+- Task reads and writes MUST use the Cloud Firestore SDK.
+- Preference reads and writes MUST use the local SQLite database.
 
 ## Query expectations
 
-- Read all tasks ordered by status then due date, as needed for display.
+- Read task documents and order in the application by status then due date.
 - Filter by priority, status, or due-date scope (today, this week, overdue, no date) in the application layer, combining active filters with AND.
-- Update records when task properties change.
-- Delete a task permanently on user request; there is no archive or soft-delete in this version.
+- Update task documents when task properties change.
+- Move a deleted task to `deletedTasks` with a `deletedAt` timestamp; restore by moving it back to `tasks`.

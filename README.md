@@ -2,34 +2,51 @@
 
 Gerenciador de tarefas pessoal para acompanhar atividades do dia a dia. Cada tarefa tem título, descrição, data/hora de início, data de conclusão, prioridade e status (pendente, em andamento, concluída), com filtros para focar no que importa. Uma tela de perfil mostra o resumo das tarefas e permite trocar tema (claro/escuro) e idioma (Português/English).
 
-Aplicativo local-first: os dados ficam em um banco SQLite no próprio dispositivo, sem servidor, sem conta e sem sincronização.
+Gerenciador de tarefas para iOS e Android. As tarefas são armazenadas no Firebase Cloud Firestore; as preferências de tema e idioma são armazenadas localmente em SQLite.
 
 ## Stack
 
 | Camada | Escolha |
 |---|---|
 | Linguagem | TypeScript (strict) |
-| Runtime | React Native 0.81 via Expo SDK 54 |
-| Navegação | Expo Router 6 (file-based, typed routes) |
-| Persistência | expo-sqlite (API síncrona) |
+| Runtime | React Native 0.86.3 via Expo SDK 57 |
+| Navegação | Expo Router 57.0.24 (file-based, typed routes) |
+| Tarefas | Firebase Cloud Firestore |
+| Preferências | expo-sqlite (API síncrona) |
 | Plataformas | iOS e Android |
 
 O projeto é guiado pelo Spec Kit — especificação, plano e tarefas vivem em [specs/](specs/) e as regras de projeto em [.specify/memory/constitution.md](.specify/memory/constitution.md).
 
+## Ambiente de desenvolvimento no Mac
+
+O Mac é o computador de desenvolvimento; o aplicativo continua tendo como alvo iOS e Android. Para trabalhar no projeto, instale Node.js (versão LTS) e use o npm incluído com ele. Para abrir o simulador iOS, instale o Xcode pela App Store e abra-o ao menos uma vez para concluir a configuração. Também é possível executar o app em um iPhone com Expo Go sem usar o simulador.
+
+Os fluxos auxiliares do Spec Kit usam PowerShell. No macOS, instale PowerShell 7 (`pwsh`) seguindo as instruções oficiais para macOS em [Microsoft Learn](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos). Os scripts continuam compatíveis com o fluxo existente no Windows.
+
 ## Como rodar
 
-Pré-requisitos: Node.js e o app Expo Go (ou um emulador/simulador).
+Pré-requisitos: Node.js, um projeto Firebase com Cloud Firestore habilitado e o app Expo Go (ou um emulador/simulador).
 
 ```bash
-npm install
+npm ci
+cp .env.example .env
+# Preencha .env com a configuração do seu app Firebase.
 npm start        # abre o Expo Dev Server (QR code para o Expo Go)
 ```
 
-Atalhos por plataforma:
+O arquivo `.env` é local e ignorado pelo Git. Configure nele os valores `EXPO_PUBLIC_FIREBASE_*` do app Web registrado no seu projeto Firebase. O app exige acesso ao Cloud Firestore; configure as regras do Firestore para permitir somente o acesso apropriado ao seu app. Não use credenciais de conta de serviço no aplicativo.
+
+Para abrir o simulador iOS no Mac ou iniciar o emulador Android:
 
 ```bash
 npm run android
 npm run ios
+```
+
+Os comandos de desenvolvimento do Spec Kit devem ser executados com `pwsh -File`, por exemplo:
+
+```bash
+pwsh -File .specify/scripts/powershell/check-prerequisites.ps1 -Json
 ```
 
 Não há suíte de testes automatizados — a validação é manual, por decisão registrada na constituição do projeto. O roteiro de verificação está em [quickstart.md](specs/001-task-manager/quickstart.md).
@@ -47,10 +64,11 @@ contexts/
 ├── ThemeContext.tsx    ThemeProvider/useTheme (tema claro/escuro)
 └── LanguageContext.tsx LanguageProvider/useLanguage (pt/en)
 db/
-├── index.ts            abertura do banco e criação do schema
-├── tasks.ts            repositório de tarefas (CRUD)
-└── settings.ts         chave/valor para preferências (tema, idioma)
+├── index.ts            abertura do SQLite e criação do schema de preferências
+├── tasks.ts            repositório Firestore de tarefas e lixeira
+└── settings.ts         preferências locais de tema e idioma
 lib/
+├── firebase.ts         inicialização do Firebase e Cloud Firestore
 ├── date.ts             normalização e formatação de datas/horas
 ├── theme.ts            paletas de cores claro/escuro
 └── i18n.ts             dicionário de textos pt/en
@@ -62,42 +80,42 @@ A UI é dividida em `TaskForm`, `TaskList`, `TaskCard` e `FilterBar` dentro de `
 
 ## Modelo de dados
 
-Tabela única `tasks`, criada automaticamente na primeira execução por `initializeDb()` em [db/index.ts](db/index.ts):
+As tarefas são documentos da coleção `tasks` no Cloud Firestore. O identificador do documento é o `id` da tarefa. Documentos em `deletedTasks` guardam temporariamente itens removidos da lista principal para permitir restauração.
 
-| Coluna | Tipo | Obrigatório | Observação |
+| Campo | Tipo | Obrigatório | Observação |
 |---|---|---|---|
-| `id` | TEXT | sim | chave primária, gerada no app |
-| `title` | TEXT | sim | não pode ser vazio |
-| `description` | TEXT | não | |
-| `start_date` | TEXT | não | data ISO (`YYYY-MM-DD`) |
-| `start_time` | TEXT | não | hora (`HH:MM`, 24h) |
-| `due_date` | TEXT | não | data ISO (`YYYY-MM-DD`) |
-| `priority` | TEXT | sim | `low` \| `medium` \| `high` |
-| `status` | TEXT | sim | `pending` \| `in_progress` \| `completed` |
-| `created_at` | TEXT | sim | timestamp ISO |
-| `updated_at` | TEXT | sim | timestamp ISO |
+| `id` | string | sim | ID do documento Firestore |
+| `title` | string | sim | não pode ser vazio |
+| `description` | string | não | |
+| `startDate` | string ou null | não | data ISO (`YYYY-MM-DD`) |
+| `startTime` | string ou null | não | hora (`HH:MM`, 24h) |
+| `dueDate` | string ou null | não | data ISO (`YYYY-MM-DD`) |
+| `priority` | string | sim | `low` \| `medium` \| `high` |
+| `status` | string | sim | `pending` \| `in_progress` \| `completed` |
+| `createdAt` | string | sim | timestamp ISO |
+| `updatedAt` | string | sim | timestamp ISO |
 
-A listagem ordena por status (pendente → em andamento → concluída), depois por data de conclusão mais próxima e por última modificação.
+A listagem carrega as tarefas do Firestore e ordena por status (pendente → em andamento → concluída), depois por data de conclusão mais próxima e por última modificação.
 
-Há também uma tabela `app_settings` (chave/valor) para as preferências de tema e idioma — ver [db/settings.ts](db/settings.ts).
+O SQLite local é usado apenas para a tabela `app_settings` (chave/valor) com as preferências de tema e idioma — ver [db/settings.ts](db/settings.ts).
 
-Contrato completo em [contracts/task-db.md](specs/001-task-manager/contracts/task-db.md); modelo e regras de validação em [data-model.md](specs/001-task-manager/data-model.md).
+Contrato de persistência em [contracts/task-db.md](specs/001-task-manager/contracts/task-db.md); modelo e regras de validação em [data-model.md](specs/001-task-manager/data-model.md).
 
 ## API do repositório
 
 Todas as funções ficam em [db/tasks.ts](db/tasks.ts):
 
 ```ts
-getAllTasks(): Task[]
-getTaskById(id: string): Task | null
-createTask(input: TaskInput): Task
-updateTask(id: string, patches: Partial<TaskInput>): Task | null
-deleteTask(id: string): void
+getAllTasks(): Promise<Task[]>
+getTaskById(id: string): Promise<Task | null>
+createTask(input: TaskInput): Promise<Task>
+updateTask(id: string, patches: Partial<TaskInput>): Promise<Task | null>
+deleteTask(id: string): Promise<void>
+getDeletedTasks(): Promise<DeletedTask[]>
+restoreTask(id: string): Promise<void>
 ```
 
-Funções síncronas de propósito — refletem a API síncrona do `expo-sqlite` (`getAllSync`/`runSync`) usada por baixo, sem I/O assíncrono real a esconder.
-
-As queries são SQL direto, sem camada de abstração — decisão registrada em [research.md](specs/001-task-manager/research.md).
+As operações de tarefas são assíncronas porque usam o SDK do Cloud Firestore. As preferências continuam em operações síncronas de SQLite.
 
 ## Princípios do projeto
 
@@ -111,4 +129,4 @@ A [constituição](.specify/memory/constitution.md) é a referência para qualqu
 
 ## Estado atual
 
-O núcleo funciona: criar, listar, editar, excluir e mudar o status de tarefas (pendente ↔ em andamento ↔ concluída), com filtros por status, prioridade e data. O app é focado em iOS e Android — o suporte a Web foi tentado e removido: o backend web do `expo-sqlite` (worker + WebAssembly) travava na inicialização (`Sync operation timeout`) mesmo com os headers de isolamento configurados. O levantamento completo e os próximos passos estão em [TODO.md](TODO.md).
+O núcleo funciona: criar, listar, editar, excluir/restaurar e mudar o status de tarefas (pendente ↔ em andamento ↔ concluída), com filtros por status, prioridade e data. O app é focado em iOS e Android — o suporte a Web foi tentado e removido. O levantamento completo e os próximos passos estão em [TODO.md](TODO.md).

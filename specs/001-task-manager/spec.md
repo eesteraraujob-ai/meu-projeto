@@ -23,7 +23,7 @@ A user wants a simple way to record the tasks they need to complete during the d
 1. **Given** the user has opened the task manager, **When** they create a task with a title, description, due date, priority, and status, **Then** the task appears in the list with the entered values preserved.
 2. **Given** a task already exists in the list, **When** the user edits the task details, **Then** the updated information is saved and shown in the task list.
 3. **Given** a task is marked as completed, **When** the user views the list, **Then** the task is shown with its completed state and remains identifiable as completed.
-4. **Given** a task the user no longer needs, **When** the user deletes it, **Then** the task is permanently removed and no longer appears in the list.
+4. **Given** a task the user no longer needs, **When** the user deletes it, **Then** it is removed from the active list and appears in the deleted-tasks screen, where it can be restored.
 
 ---
 
@@ -96,7 +96,7 @@ A user wants a single place to see how many tasks they have overall, completed, 
 - **FR-008**: The system MUST display tasks clearly enough for the user to identify urgency, completion state, and due date.
 - **FR-009**: The system MUST keep task information updated after any create, edit, delete, or status change, including immediately reflecting edits made from a task's own detail screen back on the main list.
 - **FR-010**: The system MUST support review of tasks that are pending, in progress, or completed without losing task details.
-- **FR-011**: The system MUST allow users to permanently delete a task they no longer need.
+- **FR-011**: The system MUST move deleted tasks out of the active task list and allow users to restore them from the deleted-tasks screen.
 - **FR-012**: The system MUST provide a profile screen showing the total number of tasks, the number completed, and the number still pending (not yet completed).
 - **FR-013**: The system MUST let users switch between a light and a dark theme from the profile screen, applying the choice across the whole app and persisting it across restarts.
 - **FR-014**: The system MUST let users switch the app's display language from the profile screen, applying the choice across the whole app and persisting it across restarts.
