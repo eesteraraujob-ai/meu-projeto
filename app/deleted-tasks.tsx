@@ -34,13 +34,21 @@ export default function DeletedTasksScreen() {
     }, [loadDeletedTasks])
   );
 
-  const handleRestore = async (id: string) => {
-    try {
-      await restoreTask(id);
-      await loadDeletedTasks();
-    } catch (error) {
-      Alert.alert(t('alert.restoreErrorTitle'), t('alert.restoreErrorMessage'));
-    }
+  const handleRestore = (id: string) => {
+    Alert.alert(t('alert.confirmRestoreTitle'), t('alert.confirmRestoreMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('deletedTasks.restore'),
+        onPress: async () => {
+          try {
+            await restoreTask(id);
+            await loadDeletedTasks();
+          } catch (error) {
+            Alert.alert(t('alert.restoreErrorTitle'), t('alert.restoreErrorMessage'));
+          }
+        },
+      },
+    ]);
   };
 
   return (

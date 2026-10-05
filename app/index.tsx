@@ -121,13 +121,22 @@ export default function HomeScreen() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteTask(id);
-      await loadTasks();
-    } catch (error) {
-      Alert.alert(t('alert.deleteErrorTitle'), t('alert.deleteErrorMessage'));
-    }
+  const handleDelete = (id: string) => {
+    Alert.alert(t('alert.confirmDeleteTitle'), t('alert.confirmDeleteMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('card.delete'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteTask(id);
+            await loadTasks();
+          } catch (error) {
+            Alert.alert(t('alert.deleteErrorTitle'), t('alert.deleteErrorMessage'));
+          }
+        },
+      },
+    ]);
   };
 
   const handleStatusChange = async (id: string, nextStatus: TaskStatus) => {
