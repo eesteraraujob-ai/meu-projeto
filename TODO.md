@@ -1,21 +1,33 @@
 # TODO — Próximos passos
 
-Levantamento original feito em 2026-08-25; revisado em 2026-08-29, 2026-08-30 e 2026-09-02 conforme o app foi testado num iPhone real via Expo Go.
+O app usa Firebase Cloud Firestore para tarefas e lixeira, SQLite local para preferências e Firebase Authentication por e-mail/senha para proteger os dados.
 
-**Resumo:** os gaps do levantamento original (refresh da lista, filtro por data, validação de prioridade/status, normalização de data, tsconfig, componentização, transições de status, resumo de progresso, suporte a web, inconsistência async/sync no repositório) foram todos resolvidos. `tasks.md` está sincronizado com a realidade. Resta validar o quickstart de ponta a ponta.
+## Pendências operacionais
 
----
+### 1. Configurar e publicar segurança no Firebase
 
-## Pendências
+- Habilitar o provedor E-mail/senha em Firebase Authentication.
+- Publicar `firestore.rules` no projeto Firebase correto usando Firebase CLI.
+- Criar a conta desejada no app e copiar seu UID na tela de perfil.
+- Executar a migração de tarefas antigas conforme o README: primeiro simulação, conferir projeto/UID/totais e só então usar `--apply`.
+- Nunca colocar a chave administrativa no app ou no Git; removê-la/revogá-la após a migração.
 
-### 1. Concluir a validação do quickstart num dispositivo real (T024)
-Conseguimos conectar no iPhone via Expo Go (30/08) depois de trocar de rede — o `fetch failed` anterior era mesmo problema de rede local (provável AP isolation), não do app. A partir daí, bugs reais apareceram só ao rodar em hardware de verdade (nenhum aparecia no typecheck nem no teste via browser/Playwright):
+Esses passos remotos não foram executados nesta etapa.
 
-- **Crash ao renderizar uma tarefa com status inválido** ([components/TaskCard.tsx](components/TaskCard.tsx)): `STATUS_TRANSITIONS[task.status]` quebrava com `Cannot read property 'map' of undefined` para qualquer tarefa cujo status no SQLite do aparelho não fosse exatamente `pending`/`in_progress`/`completed` — resíduo de testes antigos, de antes dos seletores (T014) existirem. Corrigido com fallback para array vazio.
-- **Validação de data rejeitava entradas corretas** ([lib/date.ts](lib/date.ts)): `normalizeDateInput` dependia do parser lenient do `new Date(string)`, que só reconhece `AAAA-MM-DD` de forma confiável; qualquer variação (`DD/MM/AAAA`, `DD-MM-AAAA`) era rejeitada como inválida. Reescrito para reconhecer explicitamente os dois formatos.
-- **Data exibida um dia antes da salva** (mesmo arquivo): `formatDateLabel` passava a data por `new Date(string)` + `toLocaleDateString`, que interpreta uma string `AAAA-MM-DD` como meia-noite UTC e depois formata no fuso local do aparelho — num fuso atrás de UTC (como o do Brasil) isso sempre exibia o dia anterior. O mesmo problema afetava `matchesDueDateScope` ao calcular "hoje"/"esta semana" via `toISOString()`. Corrigido: `formatDateLabel` agora só manipula a string ISO diretamente (sem `Date`/fuso nenhum) e `matchesDueDateScope` calcula "hoje" a partir dos componentes locais (`getFullYear`/`getMonth`/`getDate`) em vez de UTC. Confirmado corrigido no aparelho em 02/09.
+### 2. Validar a implementação
 
-Resolvido e confirmado no aparelho. Falta só rodar o roteiro completo de [quickstart.md](specs/001-task-manager/quickstart.md) do início ao fim como validação manual final.
+Após autorização explícita, verificar o typecheck e o fluxo no Expo Go: cadastro, login persistente, redefinição de senha, logout, CRUD e lixeira; confirmar também isolamento entre duas contas e acesso às tarefas legadas após migração. Nenhum teste, typecheck, build, servidor Expo, deploy ou migração foi executado nesta etapa.
 
-### 2. Limpar dados de teste inválidos no SQLite do aparelho
-Existem pelo menos 2 tarefas no banco do iPhone usado nos testes com `status`/`priority` sendo o rótulo em português (`"Pendente"`, `"Alta "`) em vez do valor do enum (`pending`, `high`) — resíduo de quando os campos ainda eram texto livre, antes de T014. O guard em `TaskCard.tsx` evita que isso derrube a tela, mas essas tarefas não têm botões de transição de status. Apagar pela própria UI (Excluir) quando for revalidar o quickstart.
+### 3. Revisar alertas de dependências
+
+A instalação npm mais recente reportou 37 vulnerabilidades: 11 moderadas, 25 altas e 1 crítica. Não foi executado `npm audit` nesta etapa nem aplicado `npm audit fix`. Revisar os detalhes antes de decidir atualizações, especialmente a dependência de desenvolvimento `firebase-admin`.
+
+## Implementado nesta etapa (ainda sem validação em execução)
+
+- Cadastro, login e redefinição de senha por e-mail com persistência de sessão React Native via AsyncStorage.
+- Proteção das rotas da aplicação para usuários autenticados.
+- Associação das tarefas a `ownerUid`, consultas limitadas à conta atual e operações atômicas de excluir/restaurar.
+- Regras Firestore por proprietário e configuração do arquivo no Firebase CLI.
+- Script administrativo de migração das coleções `tasks` e `deletedTasks`, sem gravação por padrão e com `--apply` explícito.
+- UID e e-mail da conta visíveis no perfil; ação de logout.
+- Documentação de configuração, deploy das regras e migração legada atualizada.

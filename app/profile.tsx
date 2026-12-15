@@ -5,9 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import TaskList from '../components/TaskList';
+import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { deleteTask, getAllTasks, updateTask } from '../db/tasks';
+import { signOutUser } from '../lib/auth';
 import { Language } from '../lib/i18n';
 import { ThemeColors, ThemeName } from '../lib/theme';
 import { Task, TaskStatus } from '../types/task';
@@ -19,6 +21,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { theme, colors, setTheme } = useTheme();
   const { language, t, setLanguage } = useLanguage();
+  const { user } = useAuth();
   const styles = createStyles(colors);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [activeFilter, setActiveFilter] = useState<ProfileStatFilter | null>(null);
@@ -86,6 +89,14 @@ export default function ProfileScreen() {
     }
   };
 
+  const handleSignOut = async () => {
+    try {
+      await signOutUser();
+    } catch (error) {
+      Alert.alert(t('auth.errorTitle'), t('profile.signOutError'));
+    }
+  };
+
   return (
     <ScrollView style={[styles.container, { paddingTop: insets.top + 44 }]}>
       <Pressable style={styles.backButton} onPress={() => router.back()} accessibilityLabel={t('common.back')}>
@@ -144,6 +155,22 @@ export default function ProfileScreen() {
               <Text style={styles.listRowLabel}>{t('profile.deletedTasks')}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.mutedText} />
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={styles.listCard}>
+        <View style={styles.listRow}>
+          <View style={styles.listRowHeader}>
+            <Ionicons name="person-circle-outline" size={18} color={colors.text} />
+            <Text style={styles.listRowLabel}>{t('profile.accountTitle')}</Text>
+          </View>
+          <Text style={styles.accountLabel}>{t('profile.accountEmail')}</Text>
+          <Text style={styles.accountValue}>{user?.email ?? '—'}</Text>
+          <Text style={styles.accountLabel}>{t('profile.accountUid')}</Text>
+          <Text style={styles.accountValue} selectable>{user?.uid}</Text>
+          <Pressable style={styles.signOutButton} onPress={handleSignOut}>
+            <Text style={styles.signOutText}>{t('profile.signOut')}</Text>
           </Pressable>
         </View>
       </View>
@@ -338,5 +365,16 @@ function createStyles(colors: ThemeColors) {
     aboutName: { fontSize: 15, fontWeight: '700', color: colors.text },
     aboutVersion: { color: colors.mutedText },
     aboutDescription: { color: colors.text },
+    accountLabel: { color: colors.mutedText, fontSize: 12, fontWeight: '600', marginTop: 8 },
+    accountValue: { color: colors.text, fontSize: 14 },
+    signOutButton: {
+      alignItems: 'center',
+      borderColor: colors.dangerBorder,
+      borderRadius: 10,
+      borderWidth: 1,
+      marginTop: 8,
+      padding: 12,
+    },
+    signOutText: { color: colors.dangerText, fontWeight: '700' },
   });
 }

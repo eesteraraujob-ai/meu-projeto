@@ -1,0 +1,61 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function belongsToCurrentUser(data) {
+      return isSignedIn() && data.ownerUid == request.auth.uid;
+    }
+
+    function validTask(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'title',
+          'description',
+          'startDate',
+          'startTime',
+          'dueDate',
+          'priority',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerUid == request.auth.uid
+        && data.title is string
+        && data.title.size() > 0
+        && data.description is string
+        && (data.startDate == null || data.startDate is string)
+        && (data.startTime == null || data.startTime is string)
+        && (data.dueDate == null || data.dueDate is string)
+        && data.priority in ['low', 'medium', 'high']
+        && data.status in ['pending', 'in_progress', 'completed']
+        && data.createdAt is string
+        && data.updatedAt is string;
+    }
+
+    match /tasks/{taskId} {
+      allow get, list: if belongsToCurrentUser(resource.data);
+      allow create: if validTask(request.resource.data);
+      allow update: if belongsToCurrentUser(resource.data)
+        && validTask(request.resource.data);
+      allow delete: if belongsToCurrentUser(resource.data);
+    }
+
+    match /deletedTasks/{taskId} {
+      allow get, list: if belongsToCurrentUser(resource.data);
+      allow create: if validTask(request.resource.data)
+        && request.resource.data.deletedAt is string;
+      allow update: if belongsToCurrentUser(resource.data)
+        && validTask(request.resource.data)
+        && request.resource.data.deletedAt is string;
+      allow delete: if belongsToCurrentUser(resource.data);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -3,6 +3,7 @@ export type TaskPriority = 'low' | 'medium' | 'high';
 
 export interface Task {
   id: string;
+  ownerUid: string;
   title: string;
   description: string;
   startDate: string | null;
