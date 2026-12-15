@@ -2,17 +2,8 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function belongsToCurrentUser(data) {
-      return isSignedIn() && data.ownerUid == request.auth.uid;
-    }
-
     function validTask(data) {
       return data.keys().hasAll([
-          'ownerUid',
           'title',
           'description',
           'startDate',
@@ -23,7 +14,6 @@ service cloud.firestore {
           'createdAt',
           'updatedAt'
         ])
-        && data.ownerUid == request.auth.uid
         && data.title is string
         && data.title.size() > 0
         && data.description is string
@@ -37,21 +27,14 @@ service cloud.firestore {
     }
 
     match /tasks/{taskId} {
-      allow get, list: if belongsToCurrentUser(resource.data);
-      allow create: if validTask(request.resource.data);
-      allow update: if belongsToCurrentUser(resource.data)
-        && validTask(request.resource.data);
-      allow delete: if belongsToCurrentUser(resource.data);
+      allow read, delete: if true;
+      allow create, update: if validTask(request.resource.data);
     }
 
     match /deletedTasks/{taskId} {
-      allow get, list: if belongsToCurrentUser(resource.data);
-      allow create: if validTask(request.resource.data)
+      allow read, delete: if true;
+      allow create, update: if validTask(request.resource.data)
         && request.resource.data.deletedAt is string;
-      allow update: if belongsToCurrentUser(resource.data)
-        && validTask(request.resource.data)
-        && request.resource.data.deletedAt is string;
-      allow delete: if belongsToCurrentUser(resource.data);
     }
 
     match /{document=**} {
